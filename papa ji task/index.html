@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Fee Manager — College Fee Tracking System</title>
+  <meta name="description"
+    content="A modern web application for managing student fee records and generating Excel reports for degree colleges.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="logo-icon">🎓</div>
+          <div>
+            <h1>Fee Manager</h1>
+            <p>Moon Degree College, Dhanaura</p>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Courses / Batches</div>
+        <ul class="course-list" id="courseList">
+          <!-- Dynamically populated -->
+        </ul>
+      </div>
+      <div class="sidebar-footer">
+        <button class="add-course-btn" id="addCourseBtn" onclick="openCourseModal()">
+          <span>＋</span> Add Course
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="mainContent">
+      <!-- No course selected state -->
+      <div class="no-course-state" id="noCourseState">
+        <div class="empty-icon">📚</div>
+        <h2>Welcome to Fee Manager</h2>
+        <p>Create a course to start managing student fee records</p>
+        <button class="btn btn-primary" onclick="openCourseModal()">
+          <span>＋</span> Create First Course
+        </button>
+      </div>
+
+      <!-- Course selected view -->
+      <div id="courseView" style="display:none; flex-direction:column; flex:1;">
+        <!-- TOP BAR -->
+        <div class="top-bar">
+          <div class="top-bar-left">
+            <h2 id="courseTitle">Course Name</h2>
+            <div class="breadcrumb" id="courseBreadcrumb">Fee Management</div>
+          </div>
+          <div class="top-bar-right">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" placeholder="Search students..." id="searchInput" oninput="filterStudents()">
+            </div>
+            <button class="btn btn-primary" id="addStudentBtn" onclick="openStudentModal()">
+              <span>＋</span> Add Student
+            </button>
+            <button class="btn btn-success" id="exportBtn" onclick="exportToExcel()">
+              <span>📥</span> Export Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card">
+            <div class="stat-label">Total Students</div>
+            <div class="stat-value" id="statTotal">0</div>
+          </div>
+          <div class="stat-card success">
+            <div class="stat-label">Total Collected</div>
+            <div class="stat-value" id="statCollected">₹0</div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-label">Total Pending</div>
+            <div class="stat-value" id="statPending">₹0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Fully Paid</div>
+            <div class="stat-value" id="statPaid">0</div>
+            <div class="stat-sub" id="statPaidPercent">0% of students</div>
+          </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-container" id="tableContainer">
+          <div class="table-wrap">
+            <div class="table-scroll">
+              <table id="studentTable">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="width:50px">S.No</th>
+                    <th rowspan="2">Student's Name</th>
+                    <th rowspan="2">Father's Name</th>
+                    <th rowspan="2">Phone No.</th>
+                    <th class="sem-header" rowspan="2" style="width:80px">Sem 1 Fees</th>
+                    <th class="sem-header sem-divider" colspan="3">Sem 1 Deposits</th>
+                    <th class="sem-header">Sem 1 Bal</th>
+                    <th class="sem-header" rowspan="2" style="width:80px">Sem 2 Fees</th>
+                    <th class="sem-header sem-divider" colspan="3">Sem 2 Deposits</th>
+                    <th class="sem-header">Sem 2 Bal</th>
+                    <th rowspan="2" style="width:80px">Actions</th>
+                  </tr>
+                  <tr>
+                    <th class="sem-header sem-divider">Dep 1</th>
+                    <th class="sem-header">Dep 2</th>
+                    <th class="sem-header">Dep 3</th>
+                    <th class="sem-header">Balance</th>
+                    <th class="sem-header sem-divider">Dep 1</th>
+                    <th class="sem-header">Dep 2</th>
+                    <th class="sem-header">Dep 3</th>
+                    <th class="sem-header">Balance</th>
+                  </tr>
+                </thead>
+                <tbody id="studentTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="emptyState" style="display:none;">
+              <div class="empty-icon">👤</div>
+              <h3>No Students Yet</h3>
+              <p>Add your first student to this course</p>
+              <button class="btn btn-primary" onclick="openStudentModal()">
+                <span>＋</span> Add Student
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- STUDENT MODAL -->
+  <div class="modal-overlay" id="studentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="studentModalTitle">Add Student</h3>
+        <button class="modal-close" onclick="closeStudentModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="studentForm" onsubmit="saveStudent(event)">
+          <input type="hidden" id="editStudentId">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Student's Name *</label>
+              <input type="text" id="fStudentName" placeholder="Enter student name" required>
+            </div>
+            <div class="form-group">
+              <label>Father's Name *</label>
+              <input type="text" id="fFatherName" placeholder="Enter father's name" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>📞 Phone Number</label>
+              <input type="tel" id="fPhoneNumber" placeholder="Enter phone number" pattern="[0-9]{10}" maxlength="10"
+                title="Enter a 10-digit phone number">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Sem 1 Fees (₹) *</label>
+              <input type="number" id="fSem1Fees" placeholder="e.g. 1500" required min="0">
+            </div>
+            <div class="form-group">
+              <label>Sem 2 Fees (₹) *</label>
+              <input type="number" id="fSem2Fees" placeholder="e.g. 1500" required min="0">
+            </div>
+          </div>
+
+          <!-- SEMESTER 1 DEPOSITS -->
+          <div class="form-section">
+            <div class="form-section-title">Semester 1 Deposits</div>
+          </div>
+          <div class="deposit-grid">
+            <div class="form-group">
+              <label>Deposit 1 (₹)</label>
+              <input type="number" id="fS1D1Amt" placeholder="Amount" min="0">
+            </div>
+            <div class="form-group">
+              <label>Deposit 1 Date</label>
+              <input type="date" id="fS1D1Date">
+            </div>
+            <div class="form-group">
+              <label>Deposit 2 (₹)</label>
+              <input type="number" id="fS1D2Amt" placeholder="Amount" min="0">
+            </div>
+            <div class="form-group">
+              <label>Deposit 2 Date</label>
+              <input type="date" id="fS1D2Date">
+            </div>
+            <div class="form-group">
+              <label>Deposit 3 (₹)</label>
+              <input type="number" id="fS1D3Amt" placeholder="Amount" min="0">
+            </div>
+            <div class="form-group">
+              <label>Deposit 3 Date</label>
+              <input type="date" id="fS1D3Date">
+            </div>
+          </div>
+
+          <!-- SEMESTER 2 DEPOSITS -->
+          <div class="form-section">
+            <div class="form-section-title">Semester 2 Deposits</div>
+          </div>
+          <div class="deposit-grid">
+            <div class="form-group">
+              <label>Deposit 1 (₹)</label>
+              <input type="number" id="fS2D1Amt" placeholder="Amount" min="0">
+            </div>
+            <div class="form-group">
+              <label>Deposit 1 Date</label>
+              <input type="date" id="fS2D1Date">
+            </div>
+            <div class="form-group">
+              <label>Deposit 2 (₹)</label>
+              <input type="number" id="fS2D2Amt" placeholder="Amount" min="0">
+            </div>
+            <div class="form-group">
+              <label>Deposit 2 Date</label>
+              <input type="date" id="fS2D2Date">
+            </div>
+            <div class="form-group">
+              <label>Deposit 3 (₹)</label>
+              <input type="number" id="fS2D3Amt" placeholder="Amount" min="0">
+            </div>
+            <div class="form-group">
+              <label>Deposit 3 Date</label>
+              <input type="date" id="fS2D3Date">
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeStudentModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="studentSubmitBtn">Add Student</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- COURSE MODAL -->
+  <div class="modal-overlay course-modal" id="courseModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="courseModalTitle">Add Course</h3>
+        <button class="modal-close" onclick="closeCourseModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="courseForm" onsubmit="saveCourse(event)">
+          <input type="hidden" id="editCourseId">
+          <div class="form-group">
+            <label>Course Name *</label>
+            <input type="text" id="fCourseName" placeholder="e.g. B.A. 1st Year 2024-25" required>
+          </div>
+          <div class="modal-footer" style="padding: 16px 0 0;">
+            <button type="button" class="btn btn-outline" onclick="closeCourseModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="courseSubmitBtn">Add Course</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DIALOG -->
+  <div class="confirm-overlay" id="confirmDialog">
+    <div class="confirm-box">
+      <div class="confirm-icon" id="confirmIcon">⚠️</div>
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmMessage">This action cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn btn-outline" onclick="closeConfirm()">Cancel</button>
+        <button class="btn btn-danger" id="confirmYesBtn" onclick="confirmAction()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- SheetJS for Excel Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
